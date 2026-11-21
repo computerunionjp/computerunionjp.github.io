@@ -138,7 +138,7 @@ def build_output(data: list[dict[str, str]]) -> str:
 
 
 def main() -> int:
-    docx_paths = sorted(DRAFTS_DIR.glob("*.docx"))
+    docx_paths = sorted(DRAFTS_DIR.glob("*.docx"), reverse=True)
     if not docx_paths:
         print(f"{DRAFTS_DIR} に *.docx が見つかりません。", file=sys.stderr)
         return 1

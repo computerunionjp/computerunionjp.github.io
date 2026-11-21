@@ -227,7 +227,7 @@ function Build-Output {
 
 function Main {
     $docxPaths = Get-ChildItem -Path $DraftsDir -Filter "*.docx" -File -ErrorAction SilentlyContinue |
-        Sort-Object Name
+        Sort-Object Name -Descending
 
     if ($null -eq $docxPaths -or $docxPaths.Count -eq 0) {
         Write-Host "$DraftsDir に *.docx が見つかりません。" -ForegroundColor Red
