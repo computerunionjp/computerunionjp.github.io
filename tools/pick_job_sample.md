@@ -7,7 +7,7 @@
 「しごと情報」記事の候補となる案件を抽出し、AIに渡すための指示文面
 （プロンプト）を作成します。
 
-`drafts/*.docx` を入力として読み込み、`drafts/prompt<yyyymmddhhmmss>.txt` に
+`drafts/*.docx` を入力として読み込み、`drafts/prompt.txt` に
 AI向けの指示文面（抽出・絞り込みのルール＋候補案件の原文）を出力します。
 出力されたテキストをAIのチャットに貼り付けると、「しごと情報」記事用の
 Markdown（本サイトのテンプレートに沿ったもの）を3件分、生成してもらえます。
@@ -57,7 +57,7 @@ $ python tools/pick_job_sample.py
   引き合い_20261007.docx
   引き合い_20261008.docx
 件数: 10
-出力: drafts/prompt20261011154923.txt
+出力: drafts/prompt.txt
 ```
 
 Mac OS のシステムの Python を使う場合は `python` を `python3` に
@@ -91,14 +91,14 @@ PS> .\tools\pick_job_sample.ps1
   引き合い_20261007.docx
   引き合い_20261008.docx
 件数: 10
-出力: drafts\prompt20261011154923.txt
+出力: drafts\prompt.txt
 ```
 
-3. 出力された `drafts/prompt<yyyymmddhhmmss>.txt` の内容を、AIのチャット
+3. 出力された `drafts/prompt.txt` の内容を、AIのチャット
    に貼り付けて実行してください。
 4. AIが生成したMarkdownを `drafts/` に `*.md` として保存し、
    [原稿取り込みツール](import.md) で `content/job/` に取り込みます。
-5. 入力に使った `*.docx` と、出力された `prompt<yyyymmddhhmmss>.txt` は
+5. 入力に使った `*.docx` と、出力された `prompt.txt` は
    役目を終えたら `drafts/` から削除してください
    （[原稿取り込みツール](import.md) 実行時に対象外ファイルとして検出
    された場合は、スキップしてインポートを続行するか確認されます。
@@ -115,13 +115,13 @@ PS> .\tools\pick_job_sample.ps1
 い行は対象外になります。また、`meta` 列に「情報」「開示」「禁止」「秘」
 「取引先」のいずれかが含まれる行も対象外になります。
 
-抽出された案件情報は最大10件まで（`drafts/prompt<yyyymmddhhmmss>.txt` の
+抽出された案件情報は最大10件まで（`drafts/prompt.txt` の
 出力時点）に絞り込まれます。実際にAIへ渡す指示文面の中で、この中から
 条件に合う上位3件をさらに絞り込むよう指示しています。
 
 ## 4. 出力ファイルの内容
 
-`drafts/prompt<yyyymmddhhmmss>.txt` には、以下が1つのテキストとして出力
+`drafts/prompt.txt` には、以下が1つのテキストとして出力
 されます。
 
 1. 案件情報の抽出条件・優先条件の指示

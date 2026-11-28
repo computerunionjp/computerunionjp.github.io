@@ -1,6 +1,6 @@
 """
 drafts/*.docx を入力として読み込み、AI向けの指示文面
-(プロンプト + 案件情報) を drafts/prompt<yyyymmddhhmmss>.txt に出力する。
+(プロンプト + 案件情報) を drafts/prompt.txt に出力する。
 """
 
 from __future__ import annotations
@@ -124,11 +124,6 @@ def parse_docx_files(paths: list[Path]) -> list[dict[str, str]]:
     return data[:LIMIT] if LIMIT else data
 
 
-def generate_file_name() -> str:
-    ts = datetime.now().strftime("%Y%m%d%H%M%S")
-    return f"prompt{ts}.txt"
-
-
 def build_output(data: list[dict[str, str]]) -> str:
     items = "\n".join(
         f"-----\ncode: {row['code']}\ndate: {row['date']}\n--\n{row['content']}\n"
@@ -151,7 +146,7 @@ def main() -> int:
     print(f"件数: {len(data)}")
 
     output_text = build_output(data)
-    out_path = DRAFTS_DIR / generate_file_name()
+    out_path = DRAFTS_DIR / "prompt.txt"
     _ = out_path.write_text(output_text, encoding="utf-8")
     print(f"出力: {out_path}")
     return 0

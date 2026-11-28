@@ -208,11 +208,6 @@ function Get-JobData {
     return $data
 }
 
-function Get-OutputFileName {
-    $ts = Get-Date -Format "yyyyMMddHHmmss"
-    return "prompt$ts.txt"
-}
-
 function Build-Output {
     param(
         [object[]]$Data
@@ -244,7 +239,7 @@ function Main {
     Write-Host "件数: $($data.Count)"
 
     $outputText = Build-Output -Data $data
-    $outPath = Join-Path $DraftsDir (Get-OutputFileName)
+    $outPath = Join-Path $DraftsDir "prompt.txt"
 
     $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
     [System.IO.File]::WriteAllText($outPath, $outputText, $utf8NoBom)
