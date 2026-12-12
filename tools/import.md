@@ -8,31 +8,16 @@
 の下に取り込みます。取り込みに成功したファイルは `drafts` から削除（画像
 などの添付ファイルは移動）されます。
 
-Python版 `tools/import.py` と PowerShell版 `tools/import.ps1` があり、
-どちらも同じ動作をします。
-
 ## 1. 必要な環境
 
 以下のいずれかの環境で動作します。
 
-- Python >= 3.9
 - Windows PowerShell 5.1
 - PowerShell 7+
 
 ## 2. 実行方法
 
-### 2.1 Python版
-
-プロジェクトのルートディレクトリで実行してください。
-
-```sh
-$ python tools/import.py
-```
-
-Mac OS のシステムの Python を使う場合は `python` を `python3` に
-置き換えてください。
-
-### 2.2 Windows PowerShell 5.1 / PowerShell 7
+### 2.1 Windows PowerShell 5.1 / PowerShell 7
 
 ```powershell
 PS> .\tools\import.ps1
@@ -61,7 +46,7 @@ C:\...\computerunionjp> pwsh .\tools\import.ps1
 画像無し／画像有りを選択するプロンプトが表示されます。
 
 ```sh
-$ ./.venv/bin/python tools/import.py
+$ .\tools\import.ps1
 ブログの記事を取り込みます。
   2. ブログ（画像無し）
   3. ブログ（画像有り）
@@ -76,7 +61,7 @@ drafts/draft.md を content/blog/8083.md としてインポートしました。
 ディレクトリ）に移動されます。
 
 ```sh
-$ ./.venv/bin/python tools/import.py
+$ .\tools\import.ps1
 drafts/draft.md を content/blog/8083/index.md としてインポートしました。
 drafts/photo.jpg を content/blog/8083/photo.jpg に移動しました。
 ```
@@ -88,7 +73,7 @@ drafts/photo.jpg を content/blog/8083/photo.jpg に移動しました。
 は、ID を 1 つずつ採番しながら順番に取り込みます。
 
 ```sh
-$ ./.venv/bin/python tools/import.py
+$ .\tools\import.ps1
 drafts/draft1.md を content/job/8083.md としてインポートしました。
 drafts/draft2.md を content/job/8084.md としてインポートしました。
 ```
@@ -112,7 +97,7 @@ drafts/
 ```
 
 ```sh
-$ ./.venv/bin/python tools/import.py
+$ .\tools\import.ps1
 drafts/article1.md を content/blog/8083/index.md としてインポートしました。
 drafts/article1-1.jpg を content/blog/8083/article1-1.jpg に移動しました。
 drafts/article1-2.jpg を content/blog/8083/article1-2.jpg に移動しました。
@@ -129,7 +114,7 @@ drafts/article2-1.png を content/blog/8084/article2-1.png に移動しました
 一切変更せずに処理を中止します。
 
 ```sh
-$ ./.venv/bin/python tools/import.py
+$ .\tools\import.ps1
 drafts/ に *.md 以外のファイルが含まれています。
 対象外のファイル: conversion-report.txt
 これらのファイルをスキップしてインポートを続行しますか？ [Y/n]: y
@@ -156,7 +141,7 @@ drafts/conversion-report.txt を削除しました。
 は、メッセージを表示して処理を中止します。ファイルは変更されません。
 
 ```sh
-$ ./.venv/bin/python tools/import.py
+$ .\tools\import.ps1
 drafts/ に *.md 以外のファイルが含まれています。
 対象外のファイル: conversion-report.txt
 これらのファイルをスキップしてインポートを続行しますか？ [Y/n]: n
@@ -166,8 +151,8 @@ drafts/ に *.md 以外のファイルが含まれています。
 ## 注意事項
 
 - 取り込み先の ID は、`content/blog` と `content/job` に存在する最大の
-  数値 ID の次の番号が自動的に採番されます（[`tools/create.py`](create.py)
-  /[`tools/create.ps1`](create.ps1) と同じ採番ルールです）。
+  数値 ID の次の番号が自動的に採番されます（[`tools/create.ps1`](create.ps1)
+  と同じ採番ルールです）。
 - カテゴリを判定できない原稿（Front Matter に `categories` が無い、ある
   いは「しごと情報」「ブログ」のいずれでもない場合）はスキップされ、
   `drafts` に残ります。

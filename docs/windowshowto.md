@@ -220,8 +220,8 @@ content\blog\8101\index.md を作成します。
 ```
 
 MacOS や Linux ( WSL: Windows Subsystem for Linux を含む ) の場合は
-`.\tools\create.ps1 `の代わりに全く同じ機能の
-`python tools/create.py` を使ってください。
+PowerShell 7+ (`pwsh`) をインストールしたうえで、同じコマンド
+`./tools/create.ps1` を使ってください。
 
 `[Ctrl]` キーを押しながら上記のパス名 `content\blog\8101\index.md`
 をクリックすると、そのファイルを開くことができます。

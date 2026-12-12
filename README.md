@@ -45,16 +45,8 @@ Press Ctrl+C to stop
 ## ツール
 
 記事の原稿作成を支援するツールを `tools/` に用意しています。
-Pythonを使うツールは、事前に以下を実行してください。
-
-[pyenv](https://github.com/pyenv/pyenv) を使っている場合は、`.python-version`
-に記載のバージョンが自動的に使用されます。
-
-```bash
-python -m venv .venv
-source .venv/bin/activate   # Windows は .venv\Scripts\activate
-pip install -r requirements.txt
-```
+いずれも PowerShell で実行するスクリプトです（Windows PowerShell 5.1 または
+PowerShell 7+）。
 
 | ツール | 概要 |
 | --- | --- |
