@@ -28,8 +28,6 @@ Markdown の編集と GitHub の操作に対応したツールの利用をお勧
   - job/
     - oooo.md -- しごと情報の原稿
 
-`sample/` の下に記事のサンプルがあります。
-
 ローカルでプレビューするには Hugo が必要です。
 Hugo のインストールの手順は [公式サイト](https://gohugo.io/installation/) を参照してください。
 
