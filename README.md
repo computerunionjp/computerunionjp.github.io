@@ -28,8 +28,6 @@ Markdown の編集と GitHub の操作に対応したツールの利用をお勧
   - job/
     - oooo.md -- しごと情報の原稿
 
-`sample/` の下に記事のサンプルがあります。
-
 ローカルでプレビューするには Hugo が必要です。
 Hugo のインストールの手順は [公式サイト](https://gohugo.io/installation/) を参照してください。
 
@@ -45,16 +43,8 @@ Press Ctrl+C to stop
 ## ツール
 
 記事の原稿作成を支援するツールを `tools/` に用意しています。
-Pythonを使うツールは、事前に以下を実行してください。
-
-[pyenv](https://github.com/pyenv/pyenv) を使っている場合は、`.python-version`
-に記載のバージョンが自動的に使用されます。
-
-```bash
-python -m venv .venv
-source .venv/bin/activate   # Windows は .venv\Scripts\activate
-pip install -r requirements.txt
-```
+いずれも PowerShell で実行するスクリプトです（Windows PowerShell 5.1 または
+PowerShell 7+）。
 
 | ツール | 概要 |
 | --- | --- |
