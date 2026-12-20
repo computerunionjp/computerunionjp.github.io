@@ -27,7 +27,7 @@ jobs:
         with:
           path: public/
       - name: Upload public/ for deploy job
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: public
           path: public/
@@ -37,7 +37,7 @@ jobs:
     needs: build
     steps:
       - name: Download public/
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: public
           path: public/
@@ -82,7 +82,7 @@ jobs:
           fetch-depth: 0
       - name: Detect added content files
         id: changed
-        uses: tj-actions/changed-files@v46
+        uses: tj-actions/changed-files@v47
         with:
           files: |
             content/blog/**/*.md
