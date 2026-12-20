@@ -1,0 +1,90 @@
+# ソーシャルメディア自動投稿ツールの使い方
+
+`content/<カテゴリー>/**/*` の更新をきっかけに、
+buffer.com 経由で X / Threads / Bluesky 等へ投稿を予約するツールです。
+GitHub Actions（`.github/workflows/on-push.yaml` の `social-post`
+ジョブ）から呼び出されます。
+
+## 1. 設定ファイル（`tools/social-post/config.json`）
+
+```json
+{
+  "baseUrl": "https://computer-union.jp",
+  "bufferChannels": ["twitter", "threads", "bluesky"],
+  "categories": [
+    {
+      "path": "blog",
+      "dayOfWeek": [3, 4],
+      "times": ["08:27", "11:57", "17:07"],
+      "postPerFile": true
+    },
+    {
+      "path": "job",
+      "dayOfWeek": [0, 1],
+      "times": ["08:23", "11:53", "17:03"],
+      "postPerFile": false
+    }
+  ]
+}
+```
+
+- `baseUrl`: サイトのベースURL（テンプレートの `<<url>>` 置換に使用）
+- `bufferChannels`: 投稿対象とする buffer.com の `service` のホワイトリスト（必須）。含まれない
+  `service` のチャンネルはスキップします
+- `categories`: カテゴリー（`path`）ごとの設定
+  - `path`: `content/<path>` / `tools/social-post/<path>/` と一致させる
+  - `dayOfWeek`: 投稿曜日の候補（0-7、`0`/`7`=Sunday）
+  - `times`: 投稿時刻の候補（`HH:mm`、日本時間）
+  - `postPerFile`: `true` なら追加ファイルごとに1件投稿、`false` ならまとめて1件だけ投稿
+
+`dayOfWeek` / `times` / テンプレートは、いずれも「ページIDを数値化したもの（無い場合は当日の
+day of year）を件数で割った余り」で選ばれます。
+
+## 2. テンプレート（`tools/social-post/<path>/*.md`）
+
+ファイル名は `1.md`, `2.md`, ... のように連番にします。
+
+```markdown
+## x
+（X 用の短い文面）
+
+## other
+（Threads / Bluesky 等用の長い文面）
+```
+
+プレースホルダー:
+
+| プレースホルダー | 置換内容 |
+| --- | --- |
+| `<<title>>` | 記事の Front Matter の `title`（`postPerFile: true` 必須） |
+| `<<url>>` | `postPerFile: true`: 記事のURL（例: `.../job/7131`） / `postPerFile: false`: カテゴリーページのURL（例: `.../job`） |
+
+## 3. 必要な環境変数（GitHub Secrets）
+
+| 環境変数 | 内容 |
+| --- | --- |
+| `BUFFER_PERSONAL_KEY` | buffer.com の API Key（[Personal Access](https://publish.buffer.com/settings/api) タブの「Create a Personal Key」で生成） |
+
+投稿先チャンネル（X / Threads / Bluesky）は `BUFFER_PERSONAL_KEY` を
+使い、buffer.com の GraphQL API から実行時に自動取得します
+（チャンネルIDの手動取得・設定は不要。buffer.com 側で対象アカウントを
+接続しておくだけで構いません）。
+
+## 4. 呼び出し方（`-AddedFiles`）
+
+push で追加されたファイルのパス（空白・改行区切り）を渡すと、パスから
+カテゴリー・ページIDを自動判定して投稿します。
+
+- `content/<path>/<ID>.md` → ページID はファイル名（拡張子なし）
+- `content/<path>/<ID>/...` → ページID は `<path>` 直下のディレクトリ名
+- `config.json` に該当カテゴリーの設定が無ければ無視します
+
+```powershell
+PS> $env:BUFFER_PERSONAL_KEY = "..."
+
+# job を実行（複数ファイルでも先頭の1件のみ投稿）
+PS> ./tools/social-post/Invoke-SocialMediaPost.ps1 -AddedFiles "content/job/7131.md"
+
+# blog を実行（複数ファイルならそれぞれ投稿）
+PS> ./tools/social-post/Invoke-SocialMediaPost.ps1 -AddedFiles "content/blog/3583/index.md content/blog/3588/index.md"
+```
