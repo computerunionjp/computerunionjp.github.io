@@ -7,7 +7,8 @@ if ($token !== "TO BE SET") {
 }
 try {
   $zipUrl =
-    "https://github.com/computerunionjp/computerunionjp.github.io/releases/download/latest/site.zip";
+    "https://github.com/computerunionjp/computerunionjp.github.io/releases/download/latest/site.zip" .
+    "?t=" . time();
   $zipFile = "../../work/site.zip";
   $unzipDir = "../";
 
