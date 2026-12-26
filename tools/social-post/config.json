@@ -1,0 +1,18 @@
+{
+  "baseUrl": "https://computer-union.jp",
+  "bufferChannels": ["twitter", "threads", "bluesky"],
+  "categories": [
+    {
+      "path": "blog",
+      "dayOfWeek": [0, 3],
+      "times": ["08:27", "11:57", "17:07"],
+      "postPerFile": true
+    },
+    {
+      "path": "job",
+      "dayOfWeek": [1, 2],
+      "times": ["08:23", "11:53", "17:03"],
+      "postPerFile": false
+    }
+  ]
+}
