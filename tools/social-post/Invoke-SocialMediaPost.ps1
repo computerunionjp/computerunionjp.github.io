@@ -29,12 +29,11 @@
 # チャンネルはスキップします。
 #
 # config.json に `fedibird`（FedibirdのインスタンスURL）が設定されていれば、
-# buffer.com を介さず Fedibird（Mastodon互換 API）に直接投稿します
+# buffer.com 経由の投稿に加えて、Fedibird（Mastodon互換 API）にも直接投稿します
 # （`## other`を使用、`FEDIBIRD_ACCESS_TOKEN` が必要）。
 #
 # 必要な環境変数（GitHub Secrets 等で設定）:
-#   BUFFER_PERSONAL_KEY         buffer.com の API Key（Personal Access）
-#                               （config.json に fedibird がない場合は必須）
+#   BUFFER_PERSONAL_KEY         buffer.com の API Key（Personal Access）（常に必須）
 #   FEDIBIRD_ACCESS_TOKEN       Fedibird の Access Token
 #                               （config.json に fedibird がある場合は必須）
 #
@@ -619,8 +618,9 @@ function Invoke-SocialMediaPostOnce {
     Write-Host "ScheduledAt(JST): $($ScheduledJst.ToString('yyyy-MM-dd HH:mm:ss zzz'))"
     Write-Host "DueAt(UTC)      : $DueAtIso8601"
 
-    # fedibird が設定されていれば、buffer.com を介さず Fedibird に直接投稿する
-    # （長文「## other」を使用）。
+    # fedibird が設定されていれば、buffer.com とは別に Fedibird にも直接投稿する
+    # （長文「## other」を使用）。buffer.com 経由の X / Threads / Bluesky への
+    # 投稿はこの後も引き続き実行する（両方に投稿）。
     if ($AllConfig.fedibird) {
         $FedibirdAccessToken = $env:FEDIBIRD_ACCESS_TOKEN
         if (-not $FedibirdAccessToken) {
@@ -629,7 +629,6 @@ function Invoke-SocialMediaPostOnce {
 
         Invoke-FedibirdPost -InstanceUrl $AllConfig.fedibird -AccessToken $FedibirdAccessToken `
             -Text $LongText -ScheduledAtIso8601 $DueAtIso8601
-        return
     }
 
     $AccessToken = $env:BUFFER_PERSONAL_KEY

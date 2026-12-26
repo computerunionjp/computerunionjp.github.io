@@ -32,8 +32,8 @@ GitHub Actions（`.github/workflows/on-push.yaml` の `social-post`
 - `bufferChannels`: 投稿対象とする buffer.com の `service` のホワイトリスト（必須）。含まれない
   `service` のチャンネルはスキップします
 - `fedibird`（任意）: Fedibird のインスタンスURL（例: `https://fedibird.com`）。
-  設定すると buffer.com を介さず Fedibird（Mastodon互換 API）に直接投稿します
-  （`## other`を使用）
+  設定すると buffer.com 経由の投稿に加えて、Fedibird（Mastodon互換 API）にも
+  直接投稿します（`## other`を使用）
 - `categories`: カテゴリー（`path`）ごとの設定
   - `path`: `content/<path>` / `tools/social-post/<path>/` と一致させる
   - `dayOfWeek`: 投稿曜日の候補（0-7、`0`/`7`=Sunday）
@@ -66,7 +66,7 @@ day of year）を件数で割った余り」で選ばれます。
 
 | 環境変数 | 内容 |
 | --- | --- |
-| `BUFFER_PERSONAL_KEY` | buffer.com の API Key（[Personal Access](https://publish.buffer.com/settings/api) タブの「Create a Personal Key」で生成。`fedibird` 未設定時は必須） |
+| `BUFFER_PERSONAL_KEY` | buffer.com の API Key（[Personal Access](https://publish.buffer.com/settings/api) タブの「Create a Personal Key」で生成。常に必須） |
 | `FEDIBIRD_ACCESS_TOKEN` | Fedibird の Access Token（`fedibird` 設定時は必須） |
 
 投稿先チャンネル（X / Threads / Bluesky）は `BUFFER_PERSONAL_KEY`
@@ -74,10 +74,11 @@ day of year）を件数で割った余り」で選ばれます。
 （チャンネルIDの手動取得・設定は不要。buffer.com 側で対象アカウントを
 接続しておくだけで構いません）。
 
-`config.json` に `fedibird` が設定されている場合は、buffer.com を介さず
-`FEDIBIRD_ACCESS_TOKEN` を使って Fedibird の `/api/v1/statuses`
-に直接投稿予約（`scheduled_at`）します。この場合は `bufferChannels` は無視され、常に
-`## other`（長文）が使われます。
+`config.json` に `fedibird` が設定されている場合は、buffer.com 経由の
+X / Threads / Bluesky への投稿に加えて、`FEDIBIRD_ACCESS_TOKEN` を使って
+Fedibird の `/api/v1/statuses` にも直接投稿予約（`scheduled_at`）します
+（`## other`（長文）を使用）。buffer.com への投稿は従来どおり `bufferChannels`
+の設定に従います。
 
 ## 4. 呼び出し方（`-AddedFiles`）
 
