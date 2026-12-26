@@ -31,6 +31,9 @@ GitHub Actions（`.github/workflows/on-push.yaml` の `social-post`
 - `baseUrl`: サイトのベースURL（テンプレートの `<<url>>` 置換に使用）
 - `bufferChannels`: 投稿対象とする buffer.com の `service` のホワイトリスト（必須）。含まれない
   `service` のチャンネルはスキップします
+- `fedibird`（任意）: Fedibird のインスタンスURL（例: `https://fedibird.com`）。
+  設定すると buffer.com を介さず Fedibird（Mastodon互換 API）に直接投稿します
+  （`## other`を使用）
 - `categories`: カテゴリー（`path`）ごとの設定
   - `path`: `content/<path>` / `tools/social-post/<path>/` と一致させる
   - `dayOfWeek`: 投稿曜日の候補（0-7、`0`/`7`=Sunday）
@@ -63,12 +66,18 @@ day of year）を件数で割った余り」で選ばれます。
 
 | 環境変数 | 内容 |
 | --- | --- |
-| `BUFFER_PERSONAL_KEY` | buffer.com の API Key（[Personal Access](https://publish.buffer.com/settings/api) タブの「Create a Personal Key」で生成） |
+| `BUFFER_PERSONAL_KEY` | buffer.com の API Key（[Personal Access](https://publish.buffer.com/settings/api) タブの「Create a Personal Key」で生成。`fedibird` 未設定時は必須） |
+| `FEDIBIRD_ACCESS_TOKEN` | Fedibird の Access Token（`fedibird` 設定時は必須） |
 
-投稿先チャンネル（X / Threads / Bluesky）は `BUFFER_PERSONAL_KEY` を
-使い、buffer.com の GraphQL API から実行時に自動取得します
+投稿先チャンネル（X / Threads / Bluesky）は `BUFFER_PERSONAL_KEY`
+を使い、buffer.com の GraphQL API から実行時に自動取得します
 （チャンネルIDの手動取得・設定は不要。buffer.com 側で対象アカウントを
 接続しておくだけで構いません）。
+
+`config.json` に `fedibird` が設定されている場合は、buffer.com を介さず
+`FEDIBIRD_ACCESS_TOKEN` を使って Fedibird の `/api/v1/statuses`
+に直接投稿予約（`scheduled_at`）します。この場合は `bufferChannels` は無視され、常に
+`## other`（長文）が使われます。
 
 ## 4. 呼び出し方（`-AddedFiles`）
 
@@ -81,6 +90,8 @@ push で追加されたファイルのパス（空白・改行区切り）を渡
 
 ```powershell
 PS> $env:BUFFER_PERSONAL_KEY = "..."
+# （config.json に fedibird がある場合）
+PS> $env:FEDIBIRD_ACCESS_TOKEN = "..."
 
 # job を実行（複数ファイルでも先頭の1件のみ投稿）
 PS> ./tools/social-post/Invoke-SocialMediaPost.ps1 -AddedFiles "content/job/7131.md"
