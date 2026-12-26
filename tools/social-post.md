@@ -1,7 +1,6 @@
 # ソーシャルメディア自動投稿ツールの使い方
 
-`content/<カテゴリー>/**/*` の更新をきっかけに、
-buffer.com 経由で X / Threads / Bluesky 等へ投稿を予約するツールです。
+`content/<カテゴリー>/**/*` の更新をトリガーに、ソーシャルメディアに投稿するツールです。
 GitHub Actions（`.github/workflows/on-push.yaml` の `social-post`
 ジョブ）から呼び出されます。
 
