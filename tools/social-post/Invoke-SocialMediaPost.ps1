@@ -1,7 +1,7 @@
 ﻿# Invoke-SocialMediaPost.ps1
 #
-# `content/<カテゴリー>/**/*` の更新をきっかけに、buffer.com 経由で
-# X / Threads / Bluesky 等へ投稿を予約するツールです。
+# `content/<カテゴリー>/**/*` の更新をトリガーに、
+# ソーシャルメディアに投稿するツールです。
 # （詳細は tools/social-post.md を参照）
 #
 # 使い方:
@@ -28,8 +28,15 @@
 # 投稿します。`bufferChannels`（ホワイトリスト）に含まれない `service` の
 # チャンネルはスキップします。
 #
+# config.json に `fedibird`（FedibirdのインスタンスURL）が設定されていれば、
+# buffer.com を介さず Fedibird（Mastodon互換 API）に直接投稿します
+# （`## other`を使用、`FEDIBIRD_ACCESS_TOKEN` が必要）。
+#
 # 必要な環境変数（GitHub Secrets 等で設定）:
-#   BUFFER_PERSONAL_KEY         buffer.com の API Key（Personal Access）（必須）
+#   BUFFER_PERSONAL_KEY         buffer.com の API Key（Personal Access）
+#                               （config.json に fedibird がない場合は必須）
+#   FEDIBIRD_ACCESS_TOKEN       Fedibird の Access Token
+#                               （config.json に fedibird がある場合は必須）
 #
 #Requires -Version 7.0
 
@@ -469,7 +476,42 @@ mutation CreatePost($input: CreatePostInput!) {
 }
 
 #
-# 7. 1件分の投稿（Trigger・PageId を指定）を実行する
+# 7. Fedibird（Mastodon互換 API）へ直接投稿する
+#
+
+function Invoke-FedibirdPost {
+    param(
+        [string]$InstanceUrl,
+        [string]$AccessToken,
+        [string]$Text,
+        [string]$ScheduledAtIso8601
+    )
+
+    $Body = @{
+        status        = $Text
+        visibility    = "public"
+        scheduled_at  = $ScheduledAtIso8601
+    }
+
+    $Headers = @{
+        "Authorization" = "Bearer $AccessToken"
+    }
+
+    $Uri = "$($InstanceUrl.TrimEnd('/'))/api/v1/statuses"
+
+    try {
+        $Response = Invoke-RestMethod -Uri $Uri -Method Post -Headers $Headers -Body $Body
+    }
+    catch {
+        $ErrorDetail = $_.ErrorDetails.Message
+        throw "Fedibird への投稿に失敗しました: $(if ($ErrorDetail) { $ErrorDetail } else { $_ })"
+    }
+
+    Write-Host "Fedibird に投稿を予約しました: $($Response | ConvertTo-Json -Depth 5 -Compress)"
+}
+
+#
+# 8. 1件分の投稿（Trigger・PageId を指定）を実行する
 #
 
 function Invoke-SocialMediaPostOnce {
@@ -576,6 +618,19 @@ function Invoke-SocialMediaPostOnce {
 
     Write-Host "ScheduledAt(JST): $($ScheduledJst.ToString('yyyy-MM-dd HH:mm:ss zzz'))"
     Write-Host "DueAt(UTC)      : $DueAtIso8601"
+
+    # fedibird が設定されていれば、buffer.com を介さず Fedibird に直接投稿する
+    # （長文「## other」を使用）。
+    if ($AllConfig.fedibird) {
+        $FedibirdAccessToken = $env:FEDIBIRD_ACCESS_TOKEN
+        if (-not $FedibirdAccessToken) {
+            throw "環境変数 FEDIBIRD_ACCESS_TOKEN が設定されていません。"
+        }
+
+        Invoke-FedibirdPost -InstanceUrl $AllConfig.fedibird -AccessToken $FedibirdAccessToken `
+            -Text $LongText -ScheduledAtIso8601 $DueAtIso8601
+        return
+    }
 
     $AccessToken = $env:BUFFER_PERSONAL_KEY
     if (-not $AccessToken) {

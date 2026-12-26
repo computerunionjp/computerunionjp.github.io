@@ -93,6 +93,7 @@ jobs:
         shell: pwsh
         env:
           BUFFER_PERSONAL_KEY: ${{ secrets.BUFFER_PERSONAL_KEY }}
+          FEDIBIRD_ACCESS_TOKEN: ${{ secrets.FEDIBIRD_ACCESS_TOKEN }}
           ADDED_FILES: ${{ steps.changed.outputs.added_files }}
         run: |
           ./tools/social-post/Invoke-SocialMediaPost.ps1 -AddedFiles $env:ADDED_FILES
