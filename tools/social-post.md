@@ -11,16 +11,17 @@ GitHub Actions（`.github/workflows/on-push.yaml` の `social-post`
 {
   "baseUrl": "https://computer-union.jp",
   "bufferChannels": ["twitter", "threads", "bluesky"],
+  "fedibird": "https://fedibird.com",
   "categories": [
     {
       "path": "blog",
-      "dayOfWeek": [3, 4],
+      "dayOfWeek": [0, 3],
       "times": ["08:27", "11:57", "17:07"],
       "postPerFile": true
     },
     {
       "path": "job",
-      "dayOfWeek": [0, 1],
+      "dayOfWeek": [1, 2],
       "times": ["08:23", "11:53", "17:03"],
       "postPerFile": false
     }
