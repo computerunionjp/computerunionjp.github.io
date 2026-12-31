@@ -32,10 +32,16 @@
 # buffer.com 経由の投稿に加えて、Fedibird（Mastodon互換 API）にも直接投稿します
 # （`## other`を使用、`FEDIBIRD_ACCESS_TOKEN` が必要）。
 #
+# config.json に `misskey`（MisskeyのインスタンスURL）が設定されていれば、
+# 同様に Misskey にも直接投稿します（`## other`を使用、`MISSKEY_ACCESS_TOKEN` が必要）。
+# Misskey は投稿の予約機能を持たない場合があるため、スケジュール指定はせず即時投稿します。
+#
 # 必要な環境変数（GitHub Secrets 等で設定）:
 #   BUFFER_PERSONAL_KEY         buffer.com の API Key（Personal Access）（常に必須）
 #   FEDIBIRD_ACCESS_TOKEN       Fedibird の Access Token
 #                               （config.json に fedibird がある場合は必須）
+#   MISSKEY_ACCESS_TOKEN        Misskey の Access Token
+#                               （config.json に misskey がある場合は必須）
 #
 #Requires -Version 7.0
 
@@ -510,6 +516,35 @@ function Invoke-FedibirdPost {
 }
 
 #
+# 7-2. Misskey へ直接投稿する（スケジュール機能がないサーバーがあるため、即時投稿）
+#
+
+function Invoke-MisskeyPost {
+    param(
+        [string]$InstanceUrl,
+        [string]$AccessToken,
+        [string]$Text
+    )
+
+    $BodyJson = @{
+        i    = $AccessToken
+        text = $Text
+    } | ConvertTo-Json -Depth 5
+
+    $Uri = "$($InstanceUrl.TrimEnd('/'))/api/notes/create"
+
+    try {
+        $Response = Invoke-RestMethod -Uri $Uri -Method Post -ContentType "application/json" -Body $BodyJson
+    }
+    catch {
+        $ErrorDetail = $_.ErrorDetails.Message
+        throw "Misskey への投稿に失敗しました: $(if ($ErrorDetail) { $ErrorDetail } else { $_ })"
+    }
+
+    Write-Host "Misskey に投稿しました: $($Response | ConvertTo-Json -Depth 5 -Compress)"
+}
+
+#
 # 8. 1件分の投稿（Trigger・PageId を指定）を実行する
 #
 
@@ -629,6 +664,17 @@ function Invoke-SocialMediaPostOnce {
 
         Invoke-FedibirdPost -InstanceUrl $AllConfig.fedibird -AccessToken $FedibirdAccessToken `
             -Text $LongText -ScheduledAtIso8601 $DueAtIso8601
+    }
+
+    # misskey が設定されていれば、Misskey にも直接投稿する
+    # （長文「## other」を使用。スケジュール機能がないサーバーもあるため、即時投稿）
+    if ($AllConfig.misskey) {
+        $MisskeyAccessToken = $env:MISSKEY_ACCESS_TOKEN
+        if (-not $MisskeyAccessToken) {
+            throw "環境変数 MISSKEY_ACCESS_TOKEN が設定されていません。"
+        }
+
+        Invoke-MisskeyPost -InstanceUrl $AllConfig.misskey -AccessToken $MisskeyAccessToken -Text $LongText
     }
 
     $AccessToken = $env:BUFFER_PERSONAL_KEY

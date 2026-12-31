@@ -2,6 +2,7 @@
   "baseUrl": "https://computer-union.jp",
   "bufferChannels": ["twitter", "threads", "bluesky"],
   "fedibird": "https://fedibird.com",
+  "misskey": "https://misskey.io",
   "categories": [
     {
       "path": "blog",
