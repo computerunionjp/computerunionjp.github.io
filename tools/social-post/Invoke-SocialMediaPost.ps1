@@ -43,12 +43,29 @@
 #   MISSKEY_ACCESS_TOKEN        Misskey の Access Token
 #                               （config.json に misskey がある場合は必須）
 #
+# -ScheduledTrigger には、content の更新とは無関係に、config.json のカテゴリー（`path`）を指定して
+# 1 件投稿するためのパラメータです。 GitHub Actions の schedule(cron)
+# トリガーから、毎週決まった曜日・時刻に定期投稿する用途を想定しています（例: Web説明会の告知など）。
+# この場合、ページIDは指定されず、テンプレート・曜日・時刻の選択は当日の
+# day of year（JST）を基に行われます。
+#
+# カテゴリーに `yearEndNewYearHoliday`（例: ["12/29", "12/30", "1/1", "1/2", "1/3"]。
+# `M/d` 形式の日付一覧）が設定されていて、計算済みの投稿日付がその一覧に
+# 含まれる場合は、通常のテンプレート・日時の代わりに
+# `tools/social-post/<path>/<yearEndNewYearTemplate>` と「1月1日 0:03（JST）」を
+# 使用します（年末年始休暇中の通常投稿を避け、元日の挑拶に切り替えるための
+# 機能）。`yearEndNewYearHoliday` を指定する場合は `yearEndNewYearTemplate`（テンプレートの
+# ファイル名）も必ず指定してください（未指定の場合はエラーで停止します）。
+#
 #Requires -Version 7.0
 
 [CmdletBinding()]
 param(
     [Parameter(Mandatory = $false)]
-    [string]$AddedFiles = ""
+    [string]$AddedFiles = "",
+
+    [Parameter(Mandatory = $false)]
+    [string]$ScheduledTrigger = ""
 )
 
 $ErrorActionPreference = "Stop"
@@ -545,6 +562,78 @@ function Invoke-MisskeyPost {
 }
 
 #
+# 7-3. テンプレートファイルから <<title>>/<<url>> 置換済みの X用短文 / その他用長文を得る
+#
+
+function Resolve-TemplateSections {
+    param(
+        [string]$TemplatePath,
+        [string]$Trigger,
+        [string]$PageId,
+        [psobject]$Config,
+        # [キー, 値] のペア配列で指定する（ハッシュテーブルはキーが大文字・小文字を
+        # 区別しないため使用しない）。
+        [object[]]$ExtraPlaceholders = $null
+    )
+
+    $TemplateText = Get-Content -Path $TemplatePath -Raw -Encoding UTF8
+
+    # 追加のプレースホルダー（例: skipTemplate 用の <<m>>/<<d>>/<<n>>/<<e>>）が
+    # 指定されていれば置き換える。
+    if ($ExtraPlaceholders) {
+        foreach ($Pair in $ExtraPlaceholders) {
+            $TemplateText = $TemplateText.Replace([string]$Pair[0], [string]$Pair[1])
+        }
+    }
+
+    # テンプレートに <<title>> があれば、記事のタイトルに置き換える。
+    # <<title>> は postPerFile: true であることを前提とする。
+    if ($TemplateText.Contains("<<title>>")) {
+        if (-not $Config.postPerFile) {
+            throw "テンプレートに <<title>> がある場合、postPerFile は true である必要があります（Trigger: $Trigger）: $TemplatePath"
+        }
+        $Title = Get-ArticleTitle -Trigger $Trigger -PageId $PageId
+        Write-Host "Title         : $Title"
+        $TemplateText = $TemplateText.Replace("<<title>>", $Title)
+    }
+
+    # テンプレートに <<url>> があれば、URL に置き換える。
+    # postPerFile: true の場合は1件の記事に対応するので記事の URL に、
+    # postPerFile: false の場合は「まとめ投稿」なのでカテゴリーページ
+    # （[baseUrl]/[path]）の URL に置き換える。
+    if ($TemplateText.Contains("<<url>>")) {
+        if ($Config.postPerFile) {
+            $Url = Get-ArticleUrl -Trigger $Trigger -PageId $PageId
+        }
+        else {
+            $Url = Get-CategoryUrl -Trigger $Trigger
+        }
+        Write-Host "Url           : $Url"
+        $TemplateText = $TemplateText.Replace("<<url>>", $Url)
+    }
+
+    $ShortText = Get-TemplateSection -Text $TemplateText -SectionName "x" -TemplatePath $TemplatePath
+    $LongText = Get-TemplateSection -Text $TemplateText -SectionName "other" -TemplatePath $TemplatePath
+
+    return [pscustomobject]@{ ShortText = $ShortText; LongText = $LongText }
+}
+
+#
+# 7-4. 指定した日付（JST）が、毎年繰り返す 「M/d」形式の日付一覧（例: ["12/28", "1/1"]）に
+# 含まれるかを判定する（nonBusinessDays / yearEndNewYearHoliday の判定に使用）
+#
+
+function Test-DateInList {
+    param(
+        [DateTimeOffset]$Date,
+        [string[]]$Dates
+    )
+
+    $Current = "$($Date.Month)/$($Date.Day)"
+    return (@($Dates) -contains $Current)
+}
+
+#
 # 8. 1件分の投稿（Trigger・PageId を指定）を実行する
 #
 
@@ -566,8 +655,10 @@ function Invoke-SocialMediaPostOnce {
 
     $Config = Get-TriggerConfig -Trigger $Trigger
 
+    # ファイル名は数字の連番ではない特別テンプレートは、ローテーション対象から除外する。
     $TemplateFiles = @(
         Get-ChildItem -Path $TemplatesDir -Filter "*.md" |
+            Where-Object { $_.BaseName -match '^\d+$' } |
             Sort-Object { [int]([IO.Path]::GetFileNameWithoutExtension($_.Name)) }
     )
 
@@ -611,41 +702,74 @@ function Invoke-SocialMediaPostOnce {
     Write-Host "DayOfWeek     : $TargetDayOfWeek ($DayOfWeekIndex / $($DayOfWeeks.Count))"
     Write-Host "Time          : $TimeOfDay ($TimeIndex / $($Times.Count))"
 
-    $TemplateText = Get-Content -Path $TemplateFile.FullName -Raw -Encoding UTF8
-
-    # テンプレートに <<title>> があれば、記事のタイトルに置き換える。
-    # <<title>> は postPerFile: true であることを前提とする。
-    if ($TemplateText.Contains("<<title>>")) {
-        if (-not $Config.postPerFile) {
-            throw "テンプレートに <<title>> がある場合、postPerFile は true である必要があります（Trigger: $Trigger）: $($TemplateFile.FullName)"
-        }
-        $Title = Get-ArticleTitle -Trigger $Trigger -PageId $PageId
-        Write-Host "Title         : $Title"
-        $TemplateText = $TemplateText.Replace("<<title>>", $Title)
-    }
-
-    # テンプレートに <<url>> があれば、URL に置き換える。
-    # postPerFile: true の場合は1件の記事に対応するので記事の URL に、
-    # postPerFile: false の場合は「まとめ投稿」なのでカテゴリーページ
-    # （[baseUrl]/[path]）の URL に置き換える。
-    if ($TemplateText.Contains("<<url>>")) {
-        if ($Config.postPerFile) {
-            $Url = Get-ArticleUrl -Trigger $Trigger -PageId $PageId
-        }
-        else {
-            $Url = Get-CategoryUrl -Trigger $Trigger
-        }
-        Write-Host "Url           : $Url"
-        $TemplateText = $TemplateText.Replace("<<url>>", $Url)
-    }
-
-    $ShortText = Get-TemplateSection -Text $TemplateText -SectionName "x" -TemplatePath $TemplateFile.FullName
-    $LongText = Get-TemplateSection -Text $TemplateText -SectionName "other" -TemplatePath $TemplateFile.FullName
+    $Sections = Resolve-TemplateSections -TemplatePath $TemplateFile.FullName -Trigger $Trigger -PageId $PageId -Config $Config
+    $ShortText = $Sections.ShortText
+    $LongText = $Sections.LongText
 
     $ScheduledJst = Get-NextScheduledDateTime `
         -TargetDayOfWeek $TargetDayOfWeek `
         -TimeOfDay $TimeOfDay `
         -FromJst $NowJst
+
+    # skipTemplate / targetDateOffset / nonBusinessDays がすべて設定されていて、
+    # 「投稿予定日時 + targetDateOffset 日」（= 対象日）が nonBusinessDays の
+    # 一覧に含まれる場合は、通常のテンプレートの代わりに skipTemplate を使用する
+    # （例: 対象日が休業日のため Web 説明会が休みである旨を知らせる案内文）。
+    # skipTemplate 内の <<m>>/<<d>> は対象日の月・日、<<n>>/<<e>> は対象日の
+    # 1週間後（+7日）の月・日に置き換わる。
+    if (($null -ne $Config.targetDateOffset) -and $Config.skipTemplate -and
+        $Config.nonBusinessDays -and @($Config.nonBusinessDays).Count -gt 0) {
+
+        $TargetDate = $ScheduledJst.AddDays([int]$Config.targetDateOffset)
+
+        if (Test-DateInList -Date $TargetDate -Dates @($Config.nonBusinessDays)) {
+            $SkipTemplatePath = Join-Path $TemplatesDir $Config.skipTemplate
+            if (-not (Test-Path $SkipTemplatePath -PathType Leaf)) {
+                throw "'$Trigger' の skipTemplate が見つかりません: $SkipTemplatePath"
+            }
+
+            $NextWeekDate = $TargetDate.AddDays(7)
+
+            $Sections = Resolve-TemplateSections -TemplatePath $SkipTemplatePath -Trigger $Trigger -PageId $PageId -Config $Config `
+                -ExtraPlaceholders @(
+                    , @("<<m>>", "$($TargetDate.Month)")
+                    , @("<<d>>", "$($TargetDate.Day)")
+                    , @("<<n>>", "$($NextWeekDate.Month)")
+                    , @("<<e>>", "$($NextWeekDate.Day)")
+                )
+            $ShortText = $Sections.ShortText
+            $LongText = $Sections.LongText
+
+            Write-Host "SkipTemplate: 対象日 $($TargetDate.ToString('yyyy-MM-dd')) が非営業日のため $($Config.skipTemplate) に切り替えます"
+        }
+    }
+
+    # yearEndNewYearHoliday が設定されていて、計算済みの投稿日時（M/d）がその一覧に
+    # 含まれる場合は、通常のテンプレート・日時の代わりに
+    # 「<Trigger>/<yearEndNewYearTemplate>」と「1月1日 0:03（JST）」を使用する
+    # （年末年始休暇用の特別対応）。yearEndNewYearHoliday を指定する場合は
+    # yearEndNewYearTemplate も必ず指定する。
+    if ($Config.yearEndNewYearHoliday -and @($Config.yearEndNewYearHoliday).Count -gt 0) {
+        if (Test-DateInList -Date $ScheduledJst -Dates @($Config.yearEndNewYearHoliday)) {
+            if (-not $Config.yearEndNewYearTemplate) {
+                throw "'$Trigger' に yearEndNewYearHoliday が設定されていますが、yearEndNewYearTemplate が指定されていません: $SharedConfigPath"
+            }
+            $NewYearTemplateName = $Config.yearEndNewYearTemplate
+            $NewYearTemplatePath = Join-Path $TemplatesDir $NewYearTemplateName
+            if (-not (Test-Path $NewYearTemplatePath -PathType Leaf)) {
+                throw "'$Trigger' の年末年始休暇用テンプレートが見つかりません: $NewYearTemplatePath"
+            }
+
+            $NewYearYear = if ($ScheduledJst.Month -eq 12) { $ScheduledJst.Year + 1 } else { $ScheduledJst.Year }
+            $ScheduledJst = [DateTimeOffset]::new($NewYearYear, 1, 1, 0, 3, 0, $ScheduledJst.Offset)
+
+            $Sections = Resolve-TemplateSections -TemplatePath $NewYearTemplatePath -Trigger $Trigger -PageId $PageId -Config $Config
+            $ShortText = $Sections.ShortText
+            $LongText = $Sections.LongText
+
+            Write-Host "YearEndNewYearHoliday: 休暇期間内のため $NewYearTemplateName に切り替えます"
+        }
+    }
 
     # buffer.com GraphQL API の dueAt は ISO 8601（UTC）の文字列
     $DueAtIso8601 = $ScheduledJst.UtcDateTime.ToString("yyyy-MM-ddTHH:mm:ss.fffZ")
@@ -701,8 +825,13 @@ function Invoke-SocialMediaPostOnce {
 # メイン処理
 #
 
-$Plans = Get-PostPlans -AddedFiles $AddedFiles
+if ($ScheduledTrigger) {
+    Invoke-SocialMediaPostOnce -Trigger $ScheduledTrigger -PageId ""
+}
+else {
+    $Plans = Get-PostPlans -AddedFiles $AddedFiles
 
-foreach ($Plan in $Plans) {
-    Invoke-SocialMediaPostOnce -Trigger $Plan.Trigger -PageId $Plan.PageId
+    foreach ($Plan in $Plans) {
+        Invoke-SocialMediaPostOnce -Trigger $Plan.Trigger -PageId $Plan.PageId
+    }
 }
